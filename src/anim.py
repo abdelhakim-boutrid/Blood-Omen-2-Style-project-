@@ -5,7 +5,7 @@ import sys,json,math,bpy,numpy as np
 from mathutils import Vector,Matrix,Quaternion,Euler
 sys.path.insert(0,f'{ROOT}/src')
 who=sys.argv[1] if len(sys.argv)>1 else 'sevran'
-G=ROOT; FPS=30
+G=ROOT; FPS=30; TAU=math.tau
 bpy.ops.wm.open_mainfile(filepath=f'{G}/out/{who}_painted.blend')
 M=json.load(open(f'{G}/out/{who}_meta.json')); J={b:(Vector(v[0]),Vector(v[1])) for b,v in M['joints'].items()}
 ao=next(o for o in bpy.context.scene.objects if o.type=='ARMATURE')
@@ -181,18 +181,36 @@ def lerp_key(a,b,t):
         if isinstance(va,(int,float)): out[n]=va+(vb-va)*t
         else: out[n]=tuple(x+(y-x)*t for x,y in zip(va,vb))
     return out
-def keyed(keys):
-    """keys: list of (time, params, easing-into-this-key). Missing params fall back to DEF."""
+def _sample(full,t):
+    j=0
+    while j<len(full)-2 and full[j+1][0]<=t: j+=1
+    t0,a,_=full[j]; t1,b,e=full[j+1]
+    u=ease(max(0,min(1,(t-t0)/(t1-t0))),e)
+    return a,b,u,lerp_key(a,b,u)
+ARC=Vector((-.10,-.04,0))        # the sword hand circles this axis, a little right of the spine
+def _arc(a,b,u):
+    pa,pb=V(*a)-ARC,V(*b)-ARC
+    aa,ab=math.atan2(pa.x,-pa.y),math.atan2(pb.x,-pb.y)
+    d=(ab-aa+math.pi)%TAU-math.pi
+    r=math.hypot(pa.x,pa.y)*(1-u)+math.hypot(pb.x,pb.y)*u
+    g=aa+d*u
+    r+=.07*math.sin(math.pi*u)*min(1,abs(d))     # the blade is flung outwards mid-swing
+    return (ARC.x+math.sin(g)*r, ARC.y-math.cos(g)*r, pa.z*(1-u)+pb.z*u)
+def keyed(keys,arc=False,lag=0.0):
+    """keys: list of (time, params, easing-into-this-key). Missing params fall back to DEF.
+    arc: swing the sword hand round the body instead of along a straight chord.
+    lag: seconds by which arms and head trail the hips and chest (overlapping action)."""
     frames=[]
     full=[(t,{**DEF,**k},e) for t,k,e in keys]
     end=full[-1][0]
     for i in range(int(round(end*FPS))+1):
         t=i/FPS
-        j=0
-        while j<len(full)-2 and full[j+1][0]<=t: j+=1
-        t0,a,_=full[j]; t1,b,e=full[j+1]
-        u=ease(max(0,min(1,(t-t0)/(t1-t0))),e)
-        k=lerp_key(a,b,u)
+        a,b,u,k=_sample(full,t)
+        if lag:
+            a,b,u,late=_sample(full,max(0,t-lag*math.sin(math.pi*min(1,t/end))))
+            for n in ('rgrip','rsword','rknuck','rext','lhand','head'):
+                if n in late: k[n]=late[n]
+        if arc: k['rgrip']=_arc(a['rgrip'],b['rgrip'],u)
         for n in ('rsword','lsword'):     # swing arcs: interpolate blade direction on the sphere
             if n in a and n in b:
                 va,vb=V(*a[n]).normalized(),V(*b[n]).normalized()
@@ -225,25 +243,35 @@ def idle():
 CLIPS['idle']=idle()
 
 # ---------- combat ----------
+# Stroke 1: a rising-to-level cut from his right to his left. Coil, hang, whip through, overshoot, recover.
 CLIPS['attack1']=keyed([(0,G_(),'io'),
- (.20,G_(rext=0.3,hip=(-.04,.03,-.09),hrot=(-34,4,0),chest=(-34,2,-4),head=(8,4,0),rgrip=(-.52,.10,1.72),rsword=(-.55,.75,.35),rknuck=(0,0,1),rpole=(-.7,.6,-.4),lhand=(.20,-.46,1.32)),'io'),
- (.34,G_(rext=1,hip=(.0,-.13,-.14),hrot=(6,9,0),chest=(8,13,3),head=(-4,4,0),foot_l=(.19,-.40,0),rgrip=(-.30,-.74,1.54),rsword=(-.3,-.95,-.02),rknuck=(1,0,.0),rpole=(-1,.1,-.5),lhand=(.64,.10,1.30)),'in'),
- (.46,G_(rext=1,hip=(.04,-.14,-.13),hrot=(24,9,0),chest=(38,12,6),head=(-16,5,0),foot_l=(.19,-.40,0),rgrip=(.14,-.66,1.42),rsword=(.95,.12,-.28),rknuck=(0,1,0),rpole=(-.6,-.4,-.8),lhand=(.66,.34,1.20)),'out'),
- (.64,G_(rext=0.8,hip=(.04,-.12,-.11),hrot=(24,8,0),chest=(42,11,6),head=(-18,5,0),foot_l=(.19,-.40,0),rgrip=(.30,-.50,1.30),rsword=(.82,.45,-.36),rknuck=(0,1,0),rpole=(-.6,-.4,-.8),lhand=(.64,.36,1.18)),'out'),
- (1.0,G_(),'io')])
-CLIPS['attack2']=keyed([(0,G_(rext=0.8,hip=(.03,-.05,-.1),hrot=(22,7,0),chest=(36,10,5),head=(-16,5,0),rgrip=(.28,-.50,1.34),rsword=(.85,.4,-.3),rknuck=(0,1,0),rpole=(-.6,-.4,-.8),lhand=(.50,.18,1.12)),'io'),
- (.14,G_(rext=0.3,hip=(.03,-.04,-.13),hrot=(30,6,0),chest=(44,8,7),head=(-20,4,0),rgrip=(.30,-.40,1.58),rsword=(.7,.65,.3),rknuck=(0,0,1),rpole=(-.7,-.3,-.7),lhand=(.44,.10,1.15)),'io'),
- (.27,G_(rext=1,hip=(0,-.17,-.13),hrot=(-4,10,0),chest=(-2,14,-2),head=(2,4,0),foot_r=(-.21,-.08,0),fyaw_r=(-25,0),rgrip=(-.22,-.74,1.55),rsword=(.12,-.99,.02),rknuck=(-1,0,0),rpole=(-.8,.2,-.6),lhand=(.42,-.15,1.10)),'in'),
- (.40,G_(rext=1,hip=(-.05,-.18,-.12),hrot=(-34,9,0),chest=(-38,11,-7),head=(18,4,0),foot_r=(-.21,-.10,0),fyaw_r=(-25,0),rgrip=(-.70,-.32,1.50),rsword=(-.96,.25,.1),rknuck=(0,1,0),rpole=(-.3,.6,-.8),lhand=(.34,-.38,1.10)),'out'),
- (.60,G_(rext=0.85,hip=(-.05,-.16,-.1),hrot=(-36,8,0),chest=(-40,9,-7),head=(20,4,0),foot_r=(-.21,-.10,0),fyaw_r=(-25,0),rgrip=(-.62,-.02,1.38),rsword=(-.8,.6,.02),rknuck=(0,1,0),rpole=(-.3,.6,-.8),lhand=(.34,-.36,1.10)),'out'),
- (.95,G_(),'io')])
+ (.20,G_(rext=.45,hip=(-.05,.05,-.11),hrot=(-40,2,0),chest=(-42,-2,-6),head=(14,5,0),rgrip=(-.56,.14,1.62),rsword=(-.45,.82,.34),rknuck=(0,0,1),rpole=(-.7,.6,-.5),lhand=(.10,-.52,1.36),lcurl=10,lspread=14),'out'),
+ (.29,G_(rext=.55,hip=(-.05,.06,-.12),hrot=(-44,2,0),chest=(-46,-3,-7),head=(16,5,0),rgrip=(-.58,.17,1.64),rsword=(-.35,.88,.30),rknuck=(0,0,1),rpole=(-.7,.6,-.5),lhand=(.08,-.54,1.36),lcurl=10,lspread=14),'io'),
+ (.385,G_(rext=1,hip=(.01,-.17,-.17),hrot=(8,12,0),chest=(10,17,3),head=(-4,2,0),foot_l=(.20,-.46,0),rgrip=(-.30,-.76,1.42),rsword=(-.30,-.95,-.03),rknuck=(1,0,.0),rpole=(-1,.1,-.4),lhand=(.52,-.20,1.22)),'in'),
+ (.47,G_(rext=1,hip=(.05,-.18,-.17),hrot=(30,12,0),chest=(44,15,8),head=(-22,4,0),foot_l=(.20,-.46,0),rgrip=(.34,-.54,1.28),rsword=(.96,-.02,-.28),rknuck=(0,1,0),rpole=(-.6,-.4,-.8),lhand=(.66,.30,1.10)),'out'),
+ (.64,G_(rext=.8,hip=(.05,-.15,-.14),hrot=(32,9,0),chest=(48,11,7),head=(-24,4,0),foot_l=(.20,-.46,0),rgrip=(.36,-.34,1.16),rsword=(.62,.72,-.30),rknuck=(0,1,0),rpole=(-.6,-.4,-.8),lhand=(.60,.34,1.10)),'out'),
+ (1.0,G_(),'io')],arc=True,lag=.03)
+# Stroke 2: the return cut, left to right, driven by a step of the rear foot.
+CLIPS['attack2']=keyed([(0,G_(rext=.8,hip=(.04,-.07,-.12),hrot=(28,8,0),chest=(42,10,6),head=(-20,4,0),rgrip=(.34,-.36,1.18),rsword=(.62,.72,-.30),rknuck=(0,1,0),rpole=(-.6,-.4,-.8),lhand=(.56,.24,1.12)),'io'),
+ (.17,G_(rext=.4,hip=(.05,-.04,-.16),hrot=(38,6,0),chest=(52,6,9),head=(-26,3,0),rgrip=(.30,-.30,1.56),rsword=(.55,.72,.42),rknuck=(0,0,1),rpole=(-.7,-.3,-.7),lhand=(.40,-.16,1.16),lcurl=12),'out'),
+ (.285,G_(rext=1,hip=(-.01,-.22,-.17),hrot=(-6,13,0),chest=(-6,18,-2),head=(2,2,0),foot_r=(-.22,-.16,0),fyaw_r=(-22,0),rgrip=(-.26,-.78,1.46),rsword=(.16,-.99,.0),rknuck=(-1,0,0),rpole=(-.8,.2,-.6),lhand=(.40,-.26,1.14)),'in'),
+ (.38,G_(rext=1,hip=(-.07,-.22,-.16),hrot=(-42,10,0),chest=(-46,13,-9),head=(26,3,0),foot_r=(-.22,-.18,0),fyaw_r=(-22,0),rgrip=(-.74,-.14,1.40),rsword=(-.90,.42,.06),rknuck=(0,1,0),rpole=(-.3,.6,-.8),lhand=(.30,-.46,1.14)),'out'),
+ (.58,G_(rext=.75,hip=(-.07,-.18,-.13),hrot=(-44,8,0),chest=(-48,10,-8),head=(26,3,0),foot_r=(-.22,-.18,0),fyaw_r=(-22,0),rgrip=(-.56,.16,1.30),rsword=(-.45,.89,.04),rknuck=(0,1,0),rpole=(-.3,.6,-.8),lhand=(.30,-.44,1.12)),'out'),
+ (.95,G_(),'io')],arc=True,lag=.03)
 # the execution: two hands, all the way up, and down through the neck
 CLIPS['attack3']=keyed([(0,G_(),'io'),
- (.34,two(hip=(0,.05,-.04),hrot=(-6,-5,0),chest=(-6,-20,0),head=(3,14,0),foot_l=(.19,-.20,0),rgrip=(-.10,.05,1.99),rsword=(-.05,.80,.42),rknuck=(0,.2,1),rpole=(-1,-.1,.2),lpole=(1,-.1,.2),rcurl=88,lcurl=66),'io'),
- (.46,two(hip=(0,.05,-.02),hrot=(-6,-7,0),chest=(-6,-24,0),head=(3,16,0),rgrip=(-.09,.08,2.01),rsword=(-.04,.93,.18),rknuck=(0,0,1),rpole=(-1,-.1,.2),lpole=(1,-.1,.2),lcurl=66),'out'),
- (.60,two(hip=(0,-.20,-.24),hrot=(0,20,0),chest=(0,28,0),head=(0,-10,0),foot_l=(.19,-.52,0),rgrip=(-.04,-.66,1.00),rsword=(0,-.90,-.44),rknuck=(0,-.4,.9),rpole=(-1,.2,-.4),lpole=(1,.2,-.4),lcurl=66),'in'),
- (.92,two(hip=(0,-.21,-.29),hrot=(0,22,0),chest=(0,31,0),head=(0,-12,0),foot_l=(.19,-.52,0),rgrip=(-.04,-.62,.86),rsword=(0,-.86,-.51),rknuck=(0,-.4,.9),rpole=(-1,.2,-.4),lpole=(1,.2,-.4),lcurl=66),'out'),
- (1.45,G_(),'io')])
+ # gather low before rising: the body winds down so that the lift reads
+ (.14,two(hip=(0,.02,-.20),hrot=(-10,8,0),chest=(-14,16,0),head=(4,-4,0),rgrip=(-.30,-.34,1.04),rsword=(-.35,-.60,-.70),rknuck=(0,-.4,.9),rpole=(-1,.1,-.4),lpole=(1,.1,-.4),lcurl=66),'io'),
+ # all the way up, spine arched, weight on the rear foot, blade hanging down the back
+ (.38,two(hip=(0,.09,-.03),hrot=(-6,-10,0),chest=(-6,-30,0),head=(3,22,0),foot_l=(.19,-.18,0),rgrip=(-.09,.10,1.98),rsword=(-.04,.90,-.05),rknuck=(0,.1,1),rpole=(-1,-.3,.1),lpole=(1,-.3,.1),rcurl=88,lcurl=66),'out'),
+ (.47,two(hip=(0,.10,-.02),hrot=(-6,-12,0),chest=(-6,-33,0),head=(3,24,0),foot_l=(.19,-.20,.07),rgrip=(-.09,.12,1.99),rsword=(-.03,.86,-.20),rknuck=(0,.3,.95),rpole=(-1,-.3,.1),lpole=(1,-.3,.1),lcurl=66),'io'),
+ # down in five frames, lunging
+ (.55,two(hip=(0,-.14,-.12),hrot=(0,10,0),chest=(0,12,0),head=(0,0,0),foot_l=(.19,-.56,.05),rgrip=(-.06,-.56,1.72),rsword=(0,-.86,.50),rknuck=(0,.4,.9),rpole=(-1,0,-.3),lpole=(1,0,-.3),lcurl=66),'in'),
+ (.62,two(hip=(0,-.26,-.33),hrot=(0,26,0),chest=(0,38,0),head=(0,-22,0),foot_l=(.19,-.58,0),rgrip=(-.05,-.74,.80),rsword=(0,-.82,-.57),rknuck=(0,-.6,.8),rpole=(-1,.2,-.4),lpole=(1,.2,-.4),lcurl=66),'lin'),
+ # the blade bites, the body follows it down, then a small rebound and a long hold
+ (.72,two(hip=(0,-.27,-.37),hrot=(0,28,0),chest=(0,42,0),head=(0,-28,0),foot_l=(.19,-.58,0),rgrip=(-.05,-.70,.72),rsword=(0,-.80,-.60),rknuck=(0,-.6,.8),rpole=(-1,.2,-.4),lpole=(1,.2,-.4),lcurl=66),'out'),
+ (.95,two(hip=(0,-.24,-.31),hrot=(0,23,0),chest=(0,33,0),head=(0,-16,0),foot_l=(.19,-.58,0),rgrip=(-.05,-.68,.80),rsword=(0,-.84,-.54),rknuck=(0,-.6,.8),rpole=(-1,.2,-.4),lpole=(1,.2,-.4),lcurl=66),'io'),
+ (1.45,G_(),'io')],lag=.025)
 # shadow step
 CLIPS['dash']=keyed([(0,G_(),'io'),
  (.10,G_(hip=(0,-.05,-.28),hrot=(-8,24,0),chest=(-6,22,0),head=(4,-24,0),foot_l=(.2,-.42,0),foot_r=(-.22,.42,.04),fyaw_r=(-20,35),rgrip=(-.44,.28,.92),rsword=(-.25,.94,-.22),rknuck=(0,0,-1),lhand=(.20,-.52,1.02),lfdir=(0,-1,0),lpalm=(0,0,-1)),'out'),

@@ -320,14 +320,14 @@ def hair_texture(colr,streak):
         x0=c*128; base=np.array(streak if c==2 else colr,np.float32)
         acc=np.zeros((H,128),np.float32); rgb=np.zeros((H,128,3),np.float32)+base*.55
         X=np.arange(128)[None,:]
-        for s in range(150):
-            cx=r.uniform(3,115); length=r.uniform(.55,1.0); w=r.uniform(.7,2.2)
-            path=cx+np.sin(yy*r.uniform(2,8)+r.uniform(0,6))*r.uniform(0,3.5)+(57-cx)*yy**2*r.uniform(.1,.55)
-            a=np.clip(1.5-np.abs(X-path)/w,0,1)*np.clip((length-yy)*6,0,1)
-            tone=base*r.uniform(.55,2.1)+(.03 if r.random()<.15 else 0)
-            sheen=1+1.3*np.exp(-((yy-.22-r.uniform(-.05,.05))/.07)**2)+.5*np.exp(-((yy-.6)/.1)**2)
+        for s in range(95):
+            cx=r.normal(57,27); cx=min(110,max(6,cx)); length=r.uniform(.5,1.0); w=r.uniform(.8,2.0)
+            path=cx+np.sin(yy*r.uniform(2,8)+r.uniform(0,6))*r.uniform(0,4.5)+(57-cx)*yy**2*r.uniform(.2,.7)
+            a=np.clip(1.6-np.abs(X-path)/w,0,1)*np.clip((length-yy)*4,0,1)
+            tone=base*r.uniform(.5,1.9)+(.035 if r.random()<.1 else 0)
+            sheen=1+1.1*np.exp(-((yy-.24-r.uniform(-.06,.06))/.07)**2)+.4*np.exp(-((yy-.62)/.1)**2)
             rgb=rgb*(1-a[...,None])+(tone[None,None,:]*sheen[...,None])*a[...,None]; acc=np.maximum(acc,a*np.clip((yy-r.uniform(.0,.05))*14,0,1))
-        solid=np.clip((.5-yy)*5,0,1)*np.clip((yy-.09)*14,0,1)*np.clip((44-np.abs(X-57))/8,0,1)
+        solid=np.clip((.28-yy)*7,0,1)*np.clip((yy-.07)*14,0,1)*np.clip((30-np.abs(X-57))/10,0,1)
         img[:,x0:x0+128,:3]=rgb; img[:,x0:x0+128,3]=np.maximum(acc,solid)
     Image.fromarray((np.clip(img,0,1)*255).astype(np.uint8),'RGBA').save(f'{G}/tex/{who}_hair.png')
 
