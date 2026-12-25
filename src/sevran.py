@@ -192,7 +192,17 @@ glove=forearm_band('l',.12,1.02,.0045,LEATHER,'sleeve_l')
 
 # ---------- hard surface ----------
 HW=[]      # rigid pieces
-def add(o,weights): kit.rigid(o,weights); HW.append(o); return o
+def add(o,weights):
+    if weights: kit.rigid(o,weights)
+    HW.append(o); return o
+def band(name,ring,axis,width,thick=.0042,kind=STRAP):
+    """a leather strap wrapped round a limb: wide along the limb, thin away from it"""
+    ax=Vector(axis).normalized(); c=sum(ring,Vector())/len(ring); rows=[]
+    for p in ring:
+        r=p-c; r=(r-ax*r.dot(ax)).normalized()
+        rows.append([p+r*a*thick/2+ax*b*width/2 for a,b in ((-1,-1),(.6,-1),(1,-.6),(1,.6),(.6,1),(-1,1))])
+    rows.append(rows[0])
+    return kit.loft(name,rows,True,kind,cap=False)
 skin_tree=kit.bvh([body]); cloth_tree=kit.bvh([body,coatL,coatR,belt,breeches]+boots)
 
 # vambrace (left): flared iron shell with raised bands
@@ -354,19 +364,105 @@ for side,sx in (('l',1),('r',-1)):
     r=shell(f'poleyn_{side}',-.065,.085,1.5,.018,.004,{f'calf_{side}':.6,f'thigh_{side}':.4},11,17,.032)
     mid=r[5][8]; add(kit.tube('kspike',[mid-f_*.008,mid+f_*.028-d*.006,mid+f_*.05-d*.035],[.017,.009,.0008],8,IRON),{f'calf_{side}':.6,f'thigh_{side}':.4})
     for t in (.16,.27):
-        ring=kit.ring_around(cloth_tree,K+d*t,d,32,.009,.11)
-        add(kit.tube(f'legstrap_{side}',ring,.0085,6,STRAP,closed_path=True,flat=.45),{f'calf_{side}':1})
+        ring=kit.ring_around(kit.bvh([breeches]+[o for o in HW if o.name.startswith(f'greave_{side}')]),K+d*t,d,32,.004,.11)
+        add(band(f'legstrap_{side}',ring,d,.012),{f'calf_{side}':1})
 
 # buckled straps on the boots
 for side in 'lr':
     K=J[f'calf_{side}'][0]; A=J[f'foot_{side}'][0]; d=(A-K).normalized(); bt=kit.bvh([boots[0 if side=='l' else 1]])
     for t in (.78,.93):
         ring=kit.ring_around(bt,K.lerp(A,t),d,32,.006,.13)
-        add(kit.tube('bootstrap',ring,.010,6,STRAP,closed_path=True,flat=.4),{f'calf_{side}':1})
+        add(band('bootstrap',ring,d,.016),{f'calf_{side}':1})
         c=min(ring,key=lambda p:p.x*(-1 if side=='l' else 1)+p.y*.6)
         out_=(c-K.lerp(A,t)); out_=(out_-d*out_.dot(d)).normalized(); u=d.cross(out_).normalized()
         sq=[c+out_*.006+u*a*.017+d*b*.014 for a,b in ((1,1),(-1,1),(-1,-1),(1,-1))]
         add(kit.tube('buckle',sq,.0042,6,BRASS,closed_path=True),{f'calf_{side}':1})
+
+# ---- leatherwork and armour detail (hero only) ----
+def buckle(c,n,along,w,h,wts,kind=BRASS):
+    """square frame, keeper bar and tongue pin lying on a surface with normal n; 'along' runs down the strap"""
+    n=n.normalized(); a=(along-n*along.dot(n)).normalized(); s=a.cross(n).normalized()
+    c=c+n*.004
+    fr=[c+s*x*w/2+a*y*h/2 for x,y in ((1,.75),(.75,1),(-.75,1),(-1,.75),(-1,-.75),(-.75,-1),(.75,-1),(1,-.75))]
+    add(kit.tube('bk',fr,.0036,6,kind,closed_path=True),wts)
+    add(kit.tube('bkbar',[c-s*w/2+n*.001,c+s*w/2+n*.001],[.0028,.0028],6,IRON),wts)
+    add(kit.tube('bkpin',[c+n*.003,c+a*h*.55+n*.005,c+a*h*.82+n*.001],[.0028,.0022,.0006],6,kind),wts)
+def strap_detail(path,width,wts_from):
+    tree=cloth_tree
+    def put(o): kit.transfer_weights(o,wts_from); HW.append(o)
+    n_=len(path)
+    for i in range(3,n_-3):
+        t=(path[i+1]-path[i-1]).normalized(); nr=tree.find_nearest(path[i])[1]; sd=t.cross(nr).normalized()
+        for sg in (1,-1):
+            put(kit.sphere('stitch',path[i]+sd*sg*width*.34+nr*.0046,.0019,BRASS,(1,1,1),6))
+    for f in (.30,):
+        i=int(n_*f); t=(path[i+1]-path[i-1]).normalized(); nr=tree.find_nearest(path[i])[1]
+        k=len(HW); buckle(path[i]+nr*.002,nr,t,width*1.25,width*1.05,None)
+        for o in HW[k:]: kit.transfer_weights(o,wts_from)
+strap_detail(p1,.05,body); strap_detail(p3,.045,body)
+
+# pauldron: keel on each lame, a bell medallion, and the arm strap that holds it on
+W_UP={'upperarm_l':.85,'clavicle_l':.15}
+for s0,s1,r0,r1,w_ in ((-.070,.030,.052,.112,{'clavicle_l':.5,'upperarm_l':.5}),(.005,.080,.085,.108,W_UP),(.055,.135,.080,.101,{'upperarm_l':1})):
+    keel=[pt(s0+(s1-s0)*t,0,r0+(r1-r0)*math.sin(t*math.pi/2)+.010) for t in (i/8 for i in range(9))]
+    add(kit.tube('keel',keel,[.002]+[.0052]*7+[.0025],6,BRASS),w_)
+    for u in (-1,1):   # rolled side edges
+        side=[pt(s0+(s1-s0)*t-.028*t,u*(1.75 if s0<0 else 1.55 if s0<.05 else 1.40),r0+(r1-r0)*math.sin(t*math.pi/2)+.006) for t in (i/8 for i in range(9))]
+        add(kit.tube('sideroll',side,.0046,6,IRON),w_)
+mc=pt(.038,-.78,.118); mn=(mc-(S+ax_p*.038)).normalized()
+ms=ax_p.cross(mn).normalized(); mu=mn.cross(ms).normalized()
+ringm=[mc+(ms*math.cos(a)+mu*math.sin(a))*.024+mn*.002 for a in (i/20*2*math.pi for i in range(20))]
+add(kit.tube('medrim',ringm,.0042,6,BRASS,closed_path=True),W_UP)
+add(kit.sphere('medboss',mc+mn*.001,.012,BRASS,(1,1,1),10),W_UP)
+arm_d=(AE-S).normalized()
+for t_,wd in ((.17,.0105),):
+    c_=S.lerp(AE,t_+.25)
+    ring=kit.ring_around(skin_tree,c_,arm_d,36,.006,.12)
+    add(band('armstrap',ring,arm_d,wd*2),{'upperarm_l':1})
+    f=min(ring,key=lambda q:q.y-q.x*.6); buckle(f+(f-c_).normalized()*.004,f-c_,(f-c_).cross(arm_d),.026,.030,{'upperarm_l':1})
+    for sg in (-1,1):   # two thongs running up under the lower lame
+        q=min(ring,key=lambda q:abs((q-c_).normalized().y-sg*.7)-(q-c_).normalized().z)
+        top=pt(.115,sg*.9,.092)
+        add(kit.tube('thong',[q,q.lerp(top,.5)+(q-c_).normalized()*.012,top],[.0048,.0042,.0048],6,STRAP,flat=.5),{'upperarm_l':1})
+
+# boots: welted sole and heel block, iron toe cap, turned cuff, instep strap
+from mathutils.geometry import convex_hull_2d
+for bi,side in enumerate('lr'):
+    bo=boots[bi]; co=[v.co.copy() for v in bo.data.vertices]
+    low=[c for c in co if c.z<.035]
+    hull=[low[i] for i in convex_hull_2d([(c.x,c.y) for c in low])]
+    cen=sum((Vector((c.x,c.y,0)) for c in hull),Vector())/len(hull)
+    path=[]
+    for a_,b_ in zip(hull,hull[1:]+hull[:1]):
+        k=max(1,int((b_-a_).length/.012))
+        for i in range(k):
+            q=a_.lerp(b_,i/k); path.append(Vector((q.x,q.y,0)))
+    def ringz(z,grow): return [p+(p-cen).normalized()*grow+Vector((0,0,z)) for p in path]
+    y_min=min(p.y for p in path); y_max=max(p.y for p in path); heel_y=y_max-(y_max-y_min)*.30
+    def put(o): kit.transfer_weights(o,body); HW.append(o)
+    so=kit.loft('sole',[ringz(0,.004),ringz(.006,.008),ringz(.017,.008),ringz(.022,.002)],True,STRAP,cap=True); put(so)
+    put(kit.tube('welt',ringz(.0225,.0055),.0032,6,LEATHER,closed_path=True))
+    for i in range(0,len(path),3): put(kit.sphere('nail',ringz(.010,.0085)[i],.0026,IRON,(1,1,1),6))
+    # toe cap follows the boot surface
+    cap_o=kit.dup(bo,f'toecap_{side}'); limit=y_min+(y_max-y_min)*.27
+    kit.clip(cap_o,(0,limit,.03),(0,1,.35)); kit.clip(cap_o,(0,limit,.021),(0,0,-1))
+    if len(cap_o.data.polygons):
+        kit.offset(cap_o,.0045); kit.set_kind(cap_o,IRON); HW.append(cap_o)
+        arc=kit.ring_around(kit.bvh([bo]),Vector((cen.x,limit,.04)),Vector((0,1,.35)).normalized(),32,.0062,.1)
+        arc=[Vector((q.x,q.y,max(q.z,.022))) for q in arc]
+        put(kit.tube('toeband',arc,.0042,6,BRASS,closed_path=True))
+    K=J[f'calf_{side}'][0]; A=J[f'foot_{side}'][0]; d=(A-K).normalized(); bt=kit.bvh([bo])
+    cuff=[kit.ring_around(bt,K.lerp(A,t),d,40,pad,.13) for t,pad in ((.19,.005),(.215,.016),(.27,.013),(.285,.005))]
+    o=kit.loft('cuff',cuff,True,LEATHER); kit.thicken(o,.004,0,.001); add(o,{f'calf_{side}':1})
+    add(kit.tube('cuffroll',cuff[1],.0042,6,STRAP,closed_path=True),{f'calf_{side}':1})
+    # instep strap over the arch
+    fc=Vector((cen.x,y_min+(y_max-y_min)*.52,.045))
+    ring=kit.ring_around(bt,fc,Vector((0,1,-.25)).normalized(),32,.0045,.11)
+    ring=[Vector((q.x,q.y,max(q.z,.022))) for q in ring]
+    put(band('instep',ring,Vector((0,1,-.25)),.015))
+    top=max(ring,key=lambda q:q.z+(q.x-cen.x)*(1 if side=='l' else -1)*.8)
+    k=len(HW); nr=(top-fc).normalized(); buckle(top+nr*.002,nr,nr.cross(Vector((0,1,0))),.024,.026,None)
+    for o in HW[k:]: kit.transfer_weights(o,body)
 # claws on fingertips
 for side in 'lr':
     palm_n=None
