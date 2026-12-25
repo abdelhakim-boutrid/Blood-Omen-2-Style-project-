@@ -1,0 +1,7 @@
+node_modules/
+web/bundle.js
+__pycache__/
+*.blend1
+renders/
+vendor/
+.venv/

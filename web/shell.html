@@ -1,0 +1,23 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Marrowbell</title><style>
+@font-face{font-family:C;src:url(data:font/woff2;base64,__CINZEL__)}@font-face{font-family:F;src:url(data:font/woff2;base64,__FELL__)}
+*{margin:0;padding:0;box-sizing:border-box}body{background:#05050a;overflow:hidden;font-family:F,serif;color:#d9cdb8;user-select:none}canvas{display:block}
+#hud{position:fixed;left:34px;bottom:30px;width:300px;pointer-events:none}
+.bar{height:9px;background:#0009;border:1px solid #6d5630;margin-top:7px;box-shadow:0 0 12px #000}.bar i{display:block;height:100%;transition:width .15s}
+#hp{background:linear-gradient(#b8b0a0,#5d574c)}#bl{background:linear-gradient(#c3141c,#4c0307)}
+.lab{font-family:C;font-size:11px;letter-spacing:.28em;color:#b59b68;margin-top:8px}
+#help{position:fixed;right:26px;bottom:24px;text-align:right;font-size:15px;line-height:1.55;color:#a99d8a;text-shadow:0 1px 3px #000;pointer-events:none}
+#msg{position:fixed;top:13%;width:100%;text-align:center;font-size:24px;font-style:italic;opacity:0;transition:opacity .7s;text-shadow:0 0 14px #000,0 0 4px #000;pointer-events:none}
+#prompt{position:fixed;top:66%;width:100%;text-align:center;font-family:C;letter-spacing:.3em;font-size:15px;color:#ff5a4a;opacity:0;text-shadow:0 0 12px #000;pointer-events:none}
+#title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:8vh;background:linear-gradient(90deg,#000d,#0004 45%,#0004 55%,#000d),linear-gradient(#0008,#0000 35%,#000e);transition:opacity 1.1s;cursor:pointer;text-align:center}
+h1{font-family:C;font-size:clamp(42px,8vw,104px);letter-spacing:.2em;color:#e6d9bd;text-shadow:0 0 30px #7a0a0a,0 4px 14px #000;position:absolute;top:8vh;width:100%}
+#title p{max-width:620px;font-size:19px;line-height:1.55;margin:0 24px 26px;text-shadow:0 1px 4px #000}
+#start{font-family:C;letter-spacing:.35em;font-size:15px;color:#c3141c}.ready #start{animation:pulse 1.8s infinite alternate}@keyframes pulse{to{color:#ff6a5a}}
+#view{display:none;position:fixed;top:24px;width:100%;text-align:center;font-family:C;letter-spacing:.25em;pointer-events:none}#view b{color:#ff6a5a}
+body.viewer #view{display:block}body.viewer #hud,body.viewer #help{display:none}
+</style></head><body>
+<div id="hud"><div class="lab">FLESH</div><div class="bar"><i id="hp"></i></div><div class="lab">BLOOD</div><div class="bar"><i id="bl"></i></div><div class="lab">SOULS <span id="kills">0</span></div></div>
+<div id="help">WASD move · Shift walk · mouse look · wheel zoom<br>Left click: three-stroke combo (the third takes heads)<br>Space: shadow step · Q or right click: blood lance<br>F: feed · V: study the model · Esc frees the mouse</div>
+<div id="msg"></div><div id="prompt">F — FEED</div>
+<div id="view">CODEX OF FLESH &nbsp;·&nbsp; <b id="clip">idle</b><br><small>drag to turn · wheel to zoom · ← → change motion · V to return</small></div>
+<div id="title"><h1>MARROWBELL</h1><p>For twenty years Sevran Vael took heads for the Church of the Bell. Then they buried him beneath it with an iron nail through his heart. Two centuries later, a child has pulled the nail out.</p><div id="start">THE DEAD ARE LOADING</div></div>
+<script>/*ASSETS*/</script><script>/*GAME*/</script></body></html>

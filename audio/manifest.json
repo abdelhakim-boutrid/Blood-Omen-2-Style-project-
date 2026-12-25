@@ -1,0 +1,92 @@
+{
+ "footstep": [
+  "footstep_1.ogg",
+  "footstep_2.ogg",
+  "footstep_3.ogg",
+  "footstep_4.ogg",
+  "footstep_5.ogg",
+  "footstep_6.ogg"
+ ],
+ "whoosh_light": [
+  "whoosh_light_1.ogg",
+  "whoosh_light_2.ogg",
+  "whoosh_light_3.ogg",
+  "whoosh_light_4.ogg"
+ ],
+ "whoosh_heavy": [
+  "whoosh_heavy_1.ogg",
+  "whoosh_heavy_2.ogg",
+  "whoosh_heavy_3.ogg"
+ ],
+ "hit_flesh": [
+  "hit_flesh_1.ogg",
+  "hit_flesh_2.ogg",
+  "hit_flesh_3.ogg",
+  "hit_flesh_4.ogg",
+  "hit_flesh_5.ogg"
+ ],
+ "bone_crack": [
+  "bone_crack_1.ogg",
+  "bone_crack_2.ogg",
+  "bone_crack_3.ogg"
+ ],
+ "gore_splat": [
+  "gore_splat_1.ogg",
+  "gore_splat_2.ogg",
+  "gore_splat_3.ogg"
+ ],
+ "sword_scrape": [
+  "sword_scrape_1.ogg",
+  "sword_scrape_2.ogg"
+ ],
+ "bite": [
+  "bite_1.ogg",
+  "bite_2.ogg"
+ ],
+ "heartbeat": [
+  "heartbeat_1.ogg"
+ ],
+ "feed_loop": [
+  "feed_loop.ogg"
+ ],
+ "victim_scream": [
+  "victim_scream_1.ogg",
+  "victim_scream_2.ogg",
+  "victim_scream_3.ogg",
+  "victim_scream_4.ogg"
+ ],
+ "victim_gasp": [
+  "victim_gasp_1.ogg",
+  "victim_gasp_2.ogg",
+  "victim_gasp_3.ogg"
+ ],
+ "death": [
+  "death_1.ogg",
+  "death_2.ogg",
+  "death_3.ogg",
+  "death_4.ogg"
+ ],
+ "magic_charge": [
+  "magic_charge_1.ogg"
+ ],
+ "magic_blast": [
+  "magic_blast_1.ogg",
+  "magic_blast_2.ogg"
+ ],
+ "dash": [
+  "dash_1.ogg",
+  "dash_2.ogg"
+ ],
+ "ui_tick": [
+  "ui_tick_1.ogg"
+ ],
+ "bell_toll": [
+  "bell_toll_1.ogg"
+ ],
+ "ambience_loop": [
+  "ambience_loop.ogg"
+ ],
+ "music_loop": [
+  "music_loop.ogg"
+ ]
+}

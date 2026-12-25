@@ -1,0 +1,143 @@
+MARROWBELL - audio credits and licences
+=======================================
+
+The sound files in this folder are adaptations (cut, layered, pitched, filtered,
+reverberated) of the recordings listed below. Because the sources are
+Creative Commons Attribution-ShareAlike 3.0, THESE .ogg FILES ARE DISTRIBUTED
+UNDER CC BY-SA 3.0 as well: https://creativecommons.org/licenses/by-sa/3.0/
+Keep this attribution with the game (credits screen or this file).
+This covers the audio files; it does not by itself relicense the game's code.
+
+1. 0 A.D. audio - Copyright (C) 2009-2010 Wildfire Games
+   http://www.wildfiregames.com/  -  CC BY-SA 3.0
+   Debian package 0ad-data (public.zip).
+
+2. Flare (fantasycore mod) sounds - Copyright (C) 2012-2021 Clint Bellanger
+   and contributors - CC BY-SA 3.0 or later.  http://flarerpg.org/
+   Credited foley artists: Brandon Morris, Justin Jacobs, rubberduck.
+   Credited voice actors: Brandon Morris, Holly Daniel.
+
+3. FluidR3 GM SoundFont (music_loop instruments) - Copyright (C) 2000-2002,
+   2008 Frank Wen; 2008 Toby Smithe - MIT licence (see below).
+
+Notes
+- music_loop: original composition for Marrowbell, rendered with FluidSynth from
+  FluidR3, with a wind recording from 0 A.D./Flare underneath.
+- bell_toll (also heard far off in ambience_loop) is NOT a recording of a bell:
+  it is a modelled bronze resonator (decaying partials) excited by recorded
+  wood, stone and metal impacts.
+- Reverbs are computed impulse responses.
+
+Source files used
+-----------------
+0 A.D.:
+  audio/actor/gate/stonegate_close_21.ogg
+  audio/actor/human/death/female_death_02.ogg
+  audio/actor/human/death/female_death_04.ogg
+  audio/actor/human/death/female_death_05.ogg
+  audio/actor/human/death/female_death_09.ogg
+  audio/actor/human/death/female_death_11.ogg
+  audio/actor/human/death/male_death_07.ogg
+  audio/actor/human/death/male_death_23.ogg
+  audio/actor/human/death/male_death_41.ogg
+  audio/actor/human/death/male_death_46.ogg
+  audio/actor/human/death/male_death_51.ogg
+  audio/actor/human/death/male_death_58.ogg
+  audio/actor/singlesteps/fs_rock1.ogg
+  audio/actor/singlesteps/fs_rock2.ogg
+  audio/actor/singlesteps/fs_rock3.ogg
+  audio/actor/singlesteps/fs_rock4.ogg
+  audio/actor/singlesteps/fs_rock5.ogg
+  audio/actor/singlesteps/fs_rock6.ogg
+  audio/ambient/weather/thunder_11.ogg
+  audio/ambient/weather/windgust_11.ogg
+  audio/attack/impact/arrow_wood_01.ogg
+  audio/attack/impact/fleshimp_10.ogg
+  audio/attack/impact/fleshimp_11.ogg
+  audio/attack/impact/fleshimp_12.ogg
+  audio/attack/impact/fleshstab_01.ogg
+  audio/attack/impact/fleshstab_02.ogg
+  audio/attack/weapon/arrowfly_04.ogg
+  audio/attack/weapon/arrowfly_05.ogg
+  audio/attack/weapon/arrowfly_06.ogg
+  audio/attack/weapon/arrowfly_07.ogg
+  audio/attack/weapon/arrowfly_08.ogg
+  audio/attack/weapon/swordhit_13.ogg
+  audio/attack/weapon/swordhit_14.ogg
+  audio/attack/weapon/swordhit_15.ogg
+  audio/attack/weapon/swordhit_15b.ogg
+  audio/attack/weapon/swordhit_16.ogg
+  audio/attack/weapon/swordhit_17.ogg
+  audio/attack/weapon/swordhit_17b.ogg
+  audio/attack/weapon/swordhit_18.ogg
+  audio/resource/gathering/gather_fruit_05.ogg
+  audio/resource/gathering/gather_fruit_06.ogg
+  audio/resource/gathering/gather_fruit_09.ogg
+  audio/resource/gathering/gather_meat_06.ogg
+  audio/resource/gathering/gather_meat_09.ogg
+  audio/resource/gathering/gather_meat_10.ogg
+  audio/resource/gathering/gather_meat_11.ogg
+  audio/resource/gathering/gather_meat_12.ogg
+  audio/resource/gathering/gather_meat_13.ogg
+  audio/resource/gathering/gather_meat_14.ogg
+  audio/resource/gathering/gather_meat_15.ogg
+  audio/resource/gathering/gather_meat_16.ogg
+  audio/resource/gathering/gather_meatexpire_02.ogg
+  audio/resource/gathering/gather_meatexpire_03.ogg
+  audio/resource/gathering/gather_meatexpire_04.ogg
+  audio/resource/lumbering/lumber_tree_01.ogg
+  audio/resource/lumbering/lumber_tree_02.ogg
+  audio/resource/lumbering/lumber_tree_03.ogg
+  audio/resource/lumbering/lumber_tree_04.ogg
+  audio/resource/lumbering/lumber_tree_13.ogg
+  audio/resource/lumbering/lumber_tree_18.ogg
+  audio/resource/lumbering/lumber_tree_19.ogg
+  audio/resource/lumbering/lumber_tree_20.ogg
+  audio/resource/lumbering/lumber_tree_21.ogg
+  audio/resource/lumbering/lumber_treeexpire_02.ogg
+  audio/resource/lumbering/lumber_treeexpire_03.ogg
+  audio/resource/lumbering/lumber_treeexpire_04.ogg
+  audio/resource/mining/mine_stone_03.ogg
+  audio/resource/mining/mine_stone_04.ogg
+  audio/resource/mining/mine_stone_05.ogg
+  audio/resource/mining/mine_stone_06.ogg
+  audio/resource/mining/mine_stone_08.ogg
+  audio/resource/mining/mine_stone_09.ogg
+  audio/voice/global/civ_dog_bark.ogg
+
+Flare:
+  mods/fantasycore/soundfx/enemies/zombie_critdie.ogg
+  mods/fantasycore/soundfx/enemies/zombie_hit.ogg
+  mods/fantasycore/soundfx/enemies/zombie_ment.ogg
+  mods/fantasycore/soundfx/environment/cave_wind_loop.ogg
+  mods/fantasycore/soundfx/environment/forest_owl_loop.ogg
+  mods/fantasycore/soundfx/environment/raven_loop.ogg
+  mods/fantasycore/soundfx/environment/stone_open.ogg
+  mods/fantasycore/soundfx/environment/wind_loop.ogg
+  mods/fantasycore/soundfx/heartbeat.ogg
+  mods/fantasycore/soundfx/inventory/inventory_cloth.ogg
+  mods/fantasycore/soundfx/inventory/inventory_potion.ogg
+  mods/fantasycore/soundfx/powers/burn.ogg
+  mods/fantasycore/soundfx/powers/potion.ogg
+  mods/fantasycore/soundfx/powers/quake.ogg
+  mods/fantasycore/soundfx/powers/teleport.ogg
+  mods/fantasycore/soundfx/powers/thunder.ogg
+  mods/fantasycore/soundfx/steps/step_leather1.ogg
+  mods/fantasycore/soundfx/steps/step_leather2.ogg
+  mods/fantasycore/soundfx/steps/step_leather3.ogg
+  mods/fantasycore/soundfx/steps/step_leather4.ogg
+
+FluidR3 MIT licence
+-------------------
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in the
+Software without restriction, including without limitation the rights to use,
+copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the
+Software, and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions: The above copyright notice and this
+permission notice shall be included in all copies or substantial portions of the
+Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO
+EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES
+OR OTHER LIABILITY ARISING FROM THE SOFTWARE.
