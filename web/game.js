@@ -200,3 +200,9 @@ function frame(now){ requestAnimationFrame(frame); if(manual)return; const dt=Ma
   requestAnimationFrame(frame);
   window.GAME={ step:(n,dt=1/30)=>{manual=true;for(let i=0;i<n;i++)step(dt);renderer.info.reset();composer.render();}, info:()=>({calls:renderer.info.render.calls,tris:renderer.info.render.triangles}), quality:q=>{quality=q;applyQuality();}, start:()=>{started=true;$('title')?.remove();mouse.yaw=0;}, key:(c,v)=>keys[c]=v, feed, cast, dash, attack:clickAttack, setViewer, hero:()=>hero, wardens:()=>wardens, cam:(y,p,d)=>{mouse.yaw=y;mouse.pitch=p;mouse.dist=d;}, state:()=>state };
 })();
+
+// ---------- show the keys printed on the player's own keyboard (the bindings are physical, so AZERTY already works) ----------
+(async()=>{ let azerty=(navigator.language||'').startsWith('fr');
+  try{ const m=await navigator.keyboard?.getLayoutMap(); if(m)azerty=m.get('KeyW')==='z'; }catch{}
+  if(!azerty)return; const walk=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT); let n;
+  while((n=walk.nextNode())){ if(n.parentElement.tagName!=='SCRIPT')n.nodeValue=n.nodeValue.replace('WASD','ZQSD').replace(/\bQ (or|\/) /,'A $1 ').replace(/\bQ or right/,'A or right'); } })();
