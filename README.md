@@ -18,6 +18,8 @@ Télécharge `dist/Marrowbell.html` et ouvre-le dans Chrome, Edge ou Firefox. To
 | Q ou clic droit | lance de sang (sur AZERTY : touche A) |
 | F | se nourrir |
 | V | examiner le modèle et ses animations |
+| P | qualité graphique : basse, moyenne, haute |
+| O | compteur d'images par seconde |
 
 ## État actuel
 

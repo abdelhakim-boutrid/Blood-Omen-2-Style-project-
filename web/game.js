@@ -1,9 +1,9 @@
-import {THREE,scene,camera,renderer,Actor,Cloth,parse,play,spray,decal,updateBlood,solids,fires,embers,mist,bell,moon,rim,keyFill,loadAudio,AC,ARENA,V3,UP,rand,clamp,TAU,$,ANIM,
+import {fx,Trail,fxSettings,THREE,scene,camera,renderer,Actor,Cloth,parse,play,spray,decal,updateBlood,solids,fires,embers,mist,bell,moon,rim,keyFill,loadAudio,AC,ARENA,V3,UP,rand,clamp,TAU,$,ANIM,
   EffectComposer,RenderPass,UnrealBloomPass,ShaderPass,OutputPass} from './main.js';
 import {clone} from 'three/examples/jsm/utils/SkeletonUtils.js';
 
 const composer=new EffectComposer(renderer); composer.addPass(new RenderPass(scene,camera));
-composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.55,.55,.82));
+const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.55,.55,.82); composer.addPass(bloom);
 composer.addPass(new OutputPass());
 const grade=new ShaderPass({uniforms:{tDiffuse:{value:null},hurt:{value:0},feed:{value:0},toll:{value:0},time:{value:0}},
  vertexShader:'varying vec2 u; void main(){u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -18,7 +18,7 @@ const grade=new ShaderPass({uniforms:{tDiffuse:{value:null},hurt:{value:0},feed:
 composer.addPass(grade);
 
 const keys={}, mouse={yaw:Math.PI,pitch:.16,dist:4.6};
-let hero,cloth,wardens=[],heads=[],orbs=[],state='idle',stateT=0,combo=0,queued=false,victim=null,hp=100,blood=60,kills=0,hitstop=0,shake=0,started=false,viewer=false,tollT=45,vel=V3(),facing=0,lastFoot={l:0,r:0},feedSnd=null,hitSet=new Set(),gltfW,time=0;
+let trail,hero,cloth,wardens=[],heads=[],orbs=[],state='idle',stateT=0,combo=0,queued=false,victim=null,hp=100,blood=60,kills=0,hitstop=0,shake=0,started=false,viewer=false,tollT=45,vel=V3(),facing=0,lastFoot={l:0,r:0},feedSnd=null,hitSet=new Set(),gltfW,time=0;
 const timers=[]; const later=(sec,fn)=>timers.push({t:sec,fn});
 const forward=a=>V3(Math.sin(a),0,Math.cos(a));
 const angDiff=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
@@ -41,11 +41,11 @@ function behead(w,dir,re){ w.a.root.updateMatrixWorld(true); const g=new THREE.G
   if(!re)w.neck=2.2; }
 function kill(w,dir,decap){ if(w.dead)return; w.dead=true; setW(w,'dead'); w.a.play('die',{once:true,fade:.08,speed:decap?1.0:1.15}); kills++;
   play('death',.9); play('gore_splat',1); const n=w.a.wpos('neck_01');
-  if(decap){behead(w,dir); play('bone_crack',1); spray(n,V3(0,1,0),240,4.6,1.1); shake=.3; hitstop=.11;} else spray(n,dir,60,3,1);
+  if(decap){fx.splash(n,dir,1.6); behead(w,dir); play('bone_crack',1); spray(n,V3(0,1,0),240,4.6,1.1); shake=.3; hitstop=.11;} else spray(n,dir,60,3,1);
   later(.7,()=>{const p=w.a.root.position;decal(p.x-dir.x*.5,p.z-dir.z*.5,rand(2.0,2.8),1);decal(p.x+dir.x*.4,p.z+dir.z*.4,rand(.8,1.4),1);});
   if(wardens.every(x=>x.dead))later(4,()=>{msg('The bell calls more of the faithful',4);tollBell();later(2.5,()=>{wardens.forEach(x=>scene.remove(x.a.root));wardens=[];spawnWave();});}); }
 function damage(w,dmg,dir,heavy){ if(w.dead||w.state==='held')return; w.hp-=dmg; const c=w.a.wpos('spine_03');
-  spray(c,dir,heavy?130:70,heavy?4.8:3.4,.9); decal(c.x+dir.x*.9,c.z+dir.z*.9,rand(.7,1.3)); play('hit_flesh',1); shake=Math.max(shake,heavy?.25:.12); hitstop=heavy?.1:.065;
+  spray(c,dir,heavy?110:55,heavy?4.8:3.4,.9); fx.splash(c,dir,heavy?1.25:.85); fx.sparkBurst(c,dir,heavy?26:10,heavy); fx.flash(c,heavy?1.1:.65,2.4,1.5,1.1); decal(c.x+dir.x*.9,c.z+dir.z*.9,rand(.7,1.3)); play('hit_flesh',1); shake=Math.max(shake,heavy?.25:.12); hitstop=heavy?.1:.065;
   w.a.root.position.addScaledVector(dir,heavy?.5:.22);
   if(w.hp<=0){ kill(w,dir,heavy||Math.random()<.35); return; }
   play('victim_scream',.7); if(w.hp===1){setW(w,'broken');w.a.play('cower',{fade:.1});} else {setW(w,'hurt');w.a.play('hit',{once:true,fade:.06,restart:true});} }
@@ -166,22 +166,37 @@ addEventListener('mousemove',e=>{ if(document.pointerLockElement!==renderer.domE
 addEventListener('wheel',e=>{mouse.dist=clamp(mouse.dist*(1+Math.sign(e.deltaY)*.1),.8,9);});
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);});
 
+// ---------- graphics quality (P) and frame counter (O) ----------
+const QUALITY=[{n:'Low',ratio:.75,shadow:0,bloom:false,fx:.4},{n:'Medium',ratio:1,shadow:1024,bloom:true,fx:.75},{n:'High',ratio:1.5,shadow:2048,bloom:true,fx:1}];
+let quality=2, showFps=false, frames=0, fpsAt=performance.now(); try{const q=localStorage.getItem('mb-quality'); if(q!==null&&QUALITY[+q])quality=+q;}catch{}
+const fpsBox=document.createElement('div'); fpsBox.style.cssText='position:fixed;top:8px;left:10px;color:#d8c9a0;font:13px monospace;z-index:20;display:none;text-shadow:0 1px 2px #000'; document.body.appendChild(fpsBox);
+function applyQuality(){ const q=QUALITY[quality]; const ratio=Math.min(devicePixelRatio,q.ratio)*(q.ratio<1?q.ratio:1); renderer.setPixelRatio(ratio); composer.setPixelRatio(ratio); renderer.setSize(innerWidth,innerHeight); composer.setSize(innerWidth,innerHeight);
+  bloom.enabled=q.bloom; fxSettings.particles=q.fx; const sun=scene.children.find(o=>o.isDirectionalLight&&(o.userData.sun||o.castShadow)); if(sun){sun.userData.sun=true; sun.castShadow=q.shadow>0; if(q.shadow){sun.shadow.mapSize.set(q.shadow,q.shadow); sun.shadow.map?.dispose(); sun.shadow.map=null;}} }
+function countFrame(){ frames++; const now=performance.now(); if(now-fpsAt<500)return; if(showFps)fpsBox.textContent=`${Math.round(frames*1000/(now-fpsAt))} img/s · ${QUALITY[quality].n} · ${renderer.info.render.calls} calls · ${(renderer.info.render.triangles/1000|0)}k tris`; frames=0; fpsAt=now; }
+renderer.info.autoReset=false;
+addEventListener('keydown',e=>{ if(e.repeat)return; if(e.code==='KeyO'){showFps=!showFps; fpsBox.style.display=showFps?'block':'none';}
+  if(e.code==='KeyP'){quality=(quality+1)%QUALITY.length; applyQuality(); try{localStorage.setItem('mb-quality',quality);}catch{} msg('Graphics: '+QUALITY[quality].n,1.5);} });
+
 // ---------- loop ----------
 function step(dt){ time+=dt;
   for(let i=timers.length-1;i>=0;i--){timers[i].t-=dt;if(timers[i].t<=0){const f=timers[i].fn;timers.splice(i,1);f();}}
   if(hitstop>0){hitstop-=dt;dt*=.08;}
   if(viewer){ hero.mixer.update(dt); const a=hero.cur; if(a&&a.loop===THREE.LoopOnce&&a.time>=a.getClip().duration-.001){a.reset().play();} hero.root.rotation.y=facing; }
   else { if(started)updateHero(dt); hero.mixer.update(dt); for(const w of wardens)updateWarden(w,dt); }
-  cloth.update(dt); updateWorld(dt); updateBlood(dt); updateCamera(dt);
+  cloth.update(dt);
+  { const c=state==='attack'&&!viewer?[[.24,.50],[.17,.42],[.48,.66]][combo]:null; let on=!!c&&stateT>c[0]&&stateT<c[1];
+    if(viewer&&/^attack/.test(hero.name))on=hero.time>.25&&hero.time<.7;
+    trail.update(dt,on,combo===2?1:.85); }
+  updateWorld(dt); updateBlood(dt); updateCamera(dt);
   grade.uniforms.hurt.value*=Math.exp(-dt*3); if(state!=='feed')grade.uniforms.feed.value*=Math.exp(-dt*3); grade.uniforms.toll.value*=Math.exp(-dt*.8); grade.uniforms.time.value=time%10;
   $('hp').style.width=hp+'%'; $('bl').style.width=blood+'%'; $('kills').textContent=kills;
   const c=started&&!viewer&&['idle','walk','run'].includes(state)&&nearest(2.4,2.4,w=>w.state==='broken'); $('prompt').style.opacity=c?1:0; }
 let last=performance.now(), manual=false;
-function frame(now){ requestAnimationFrame(frame); if(manual)return; const dt=Math.min((now-last)/1000,1/20); last=now; step(dt); composer.render(); }
-(async()=>{ const [h,w]=await Promise.all([parse('sevran'),parse('warden')]); gltfW=w; hero=new Actor(h); hero.root.position.set(0,0,2); facing=Math.PI; hero.play('idle'); cloth=new Cloth(hero); spawnWave();
+function frame(now){ requestAnimationFrame(frame); if(manual)return; const dt=Math.min((now-last)/1000,1/20); last=now; step(dt); renderer.info.reset(); composer.render(); countFrame(); }
+(async()=>{ const [h,w]=await Promise.all([parse('sevran'),parse('warden')]); gltfW=w; hero=new Actor(h); hero.root.position.set(0,0,2); facing=Math.PI; hero.play('idle'); cloth=new Cloth(hero); trail=new Trail(scene,hero); spawnWave(); applyQuality();
   camPos.set(2,2,7); $('start').textContent='Click to wake'; $('title').classList.add('ready');
   $('title').addEventListener('click',async()=>{ if(started)return; started=true; $('title').style.opacity=0; setTimeout(()=>$('title').remove(),1200); facing=Math.PI; mouse.yaw=0;
     await AC.resume(); await loadAudio(); play('ambience_loop',.55,1,true); play('music_loop',.42,1,true); tollBell(); msg('Pull the city\'s teeth, Headsman.',4); });
   requestAnimationFrame(frame);
-  window.GAME={ step:(n,dt=1/30)=>{manual=true;for(let i=0;i<n;i++)step(dt);composer.render();}, start:()=>{started=true;$('title')?.remove();mouse.yaw=0;}, key:(c,v)=>keys[c]=v, feed, cast, dash, attack:clickAttack, setViewer, hero:()=>hero, wardens:()=>wardens, cam:(y,p,d)=>{mouse.yaw=y;mouse.pitch=p;mouse.dist=d;}, state:()=>state };
+  window.GAME={ step:(n,dt=1/30)=>{manual=true;for(let i=0;i<n;i++)step(dt);renderer.info.reset();composer.render();}, info:()=>({calls:renderer.info.render.calls,tris:renderer.info.render.triangles}), quality:q=>{quality=q;applyQuality();}, start:()=>{started=true;$('title')?.remove();mouse.yaw=0;}, key:(c,v)=>keys[c]=v, feed, cast, dash, attack:clickAttack, setViewer, hero:()=>hero, wardens:()=>wardens, cam:(y,p,d)=>{mouse.yaw=y;mouse.pitch=p;mouse.dist=d;}, state:()=>state };
 })();
