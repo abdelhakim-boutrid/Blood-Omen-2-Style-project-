@@ -13,13 +13,21 @@ Télécharge `dist/Marrowbell.html` et ouvre-le dans Chrome, Edge ou Firefox. To
 |---|---|
 | WASD, Shift | se déplacer, marcher (ZQSD sur un clavier AZERTY) |
 | Souris, molette | caméra, zoom |
-| Clic gauche | combo de trois coups (le troisième décapite) |
+| Clic gauche (ou J) | coups horizontaux : touchent tous les ennemis devant |
+| Clic droit (ou K) | coup vertical : la cible verrouillée seule, 4× les dégâts |
+| Tab ou clic molette | verrouiller une cible, passer à la suivante |
 | Espace | pas d'ombre |
-| Q ou clic droit | lance de sang (sur AZERTY : touche A) |
+| Q | lance de sang (sur AZERTY : touche A) |
 | F | se nourrir |
 | V | examiner le modèle et ses animations |
 | P | qualité graphique : basse, moyenne, haute |
 | O | compteur d'images par seconde |
+
+## Les missions
+
+1. **Le Cloître de la Cloche** : abattre les quatre Gardiens de la Dîme. La porte sous la grande cloche s'ouvre.
+2. **L'Ossuaire de la Dîme** : briser les trois reliquaires et abattre les cinq gardiens.
+3. **La Fonderie des saints** : vaincre le capitaine Haldric et ses hommes, puis franchir la dernière porte.
 
 ## État actuel
 
@@ -27,7 +35,8 @@ C'est un prototype, pas un jeu fini. Points faibles connus :
 
 - cheveux en mèches texturées, sans simulation : ils ne bougent qu'avec la tête et le buste ;
 - coups d'épée posés à la main, sans capture de mouvement ;
-- ennemis (un seul type) nettement moins détaillés que le héros ;
+- ennemis nettement moins détaillés que le héros ; le capitaine est le même modèle, agrandi et teinté ;
+- pas de sauvegarde : recharger la page recommence à la première mission ;
 - la cloche est toujours synthétisée : aucun enregistrement réel n'était accessible. Pour la remplacer, mettre un fichier `.ogg` à la place de celui de `bell_toll` (voir `audio/manifest.json`) puis reconstruire ;
 - sons jamais écoutés (vérifiés seulement par analyse) ;
 - environ 2 millions de triangles par image : la fluidité sur une vraie carte graphique reste à vérifier (touche O pour le compteur, P pour baisser la qualité).

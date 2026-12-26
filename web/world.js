@@ -2,6 +2,7 @@
 // Lamplight that never touches a fighter (ambulatory, windows, candles) is baked per vertex, so it costs no lights.
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import {buildRooms} from './rooms.js';
 import {paintGlass,paintBanner,paintMedallion,paintGroundMask,paintWood,paintBronze,paintStain} from './paint.js';
 
 const TAU=Math.PI*2, V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z), P2=(x,y)=>new THREE.Vector2(x,y);
@@ -34,7 +35,7 @@ export function buildWorld(scene,{stoneCol,stoneNrm,cobbleCol,cobbleNrm,ARENA}){
     let g=geo.index?geo.toNonIndexed():geo.clone(); for(const k of Object.keys(g.attributes))if(k!=='position'&&k!=='normal')g.deleteAttribute(k);
     g.morphAttributes={}; g.clearGroups(); g.applyMatrix4(m); g.computeBoundingBox(); const c=g.boundingBox.getCenter(V());
     const q=((Math.floor((Math.atan2(c.x,c.z)+TAU)/(TAU/4)+.5))%4);
-    const key=mat+'|'+(cast?1:0)+'|'+q; let b=buckets.get(key); if(!b)buckets.set(key,b={mat,cast,list:[]});
+    const key=mat+'|'+(cast?1:0)+'|'+(c.z<-19.6?'r'+Math.floor(-c.z/27):q); let b=buckets.get(key); if(!b)buckets.set(key,b={mat,cast,list:[]});
     b.list.push({g,color:new THREE.Color(color),moss,ao}); }
   const mat4=(x=0,y=0,z=0,rx=0,ry=0,rz=0,sx=1,sy=sx,sz=sx)=>M4().compose(V(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz,'YXZ')),V(sx,sy,sz));
   // frame on the circle: local +z faces the court's centre, +x runs along the wall
@@ -324,12 +325,13 @@ export function buildWorld(scene,{stoneCol,stoneNrm,cobbleCol,cobbleNrm,ARENA}){
       for(let k=0;k<4;k++){const a=k*TAU/4;put('carve',new THREE.TorusGeometry(.24,.05,5,14),at(F,s*3.9+Math.cos(a)*.3,11.3+Math.sin(a)*.3,.34),0x847a78,{cast:false,ao:0});} }
     // outer apse wall: three tall lancets and the rose of the Mother
     const A=frame(Math.PI,WALL+.45);
-    { const g=new THREE.PlaneGeometry(13.6,13.6,30,32); put('stone',g,at(A,0,6.8,0),0x857e8a,{cast:false}); }
+    for(const [x,y,w,h] of[[-4.3,6.8,5,13.6],[4.3,6.8,5,13.6],[0,9.25,3.6,8.7]])put('stone',new THREE.PlaneGeometry(w,h,Math.round(w*2.2),Math.round(h*2.4)),at(A,x,y,0),0x857e8a,{cast:false});
+    spandrel(A,3.6,3.4,.8,2.4,4.95,.5,0x9e9490);
     for(const s of[-1,1]){ put('stone',BOX,at(A,s*6.8,6.8,1.0,0,0,0,.6,13.6,2),0x827a84,{cast:false}); put('stone',BOX,at(A,s*3.45,6.8,.3,0,0,0,.42,13.6,.6),0x928a8e,{cast:false});
       put('carve',CYL(.14,.14,11,10),at(A,s*3.45,6.1,.66),0xa0968e,{cast:false}); }
     put('stone',BOX,at(A,0,13.6,.1,0,0,0,14,.4,.6),0x968c90,{cast:false,ao:0});
     stainedWindow(at(A,-5.0,0,0),1,1.4,1.85,5.6,false); stainedWindow(at(A,5.0,0,0),2,1.4,1.85,5.6,false);
-    stainedWindow(at(A,-2.15,0,0),0,.9,1.7,4.6,false); stainedWindow(at(A,2.15,0,0),3,.9,1.7,4.6,false);
+    stainedWindow(at(A,-2.55,0,0),0,.8,1.7,4.6,false); stainedWindow(at(A,2.55,0,0),3,.8,1.7,4.6,false);
     roseWindow(A,9.2,2.7);
     lamp(world(A,0,9,1.6),0x7a50c8,4,7); lamp(world(A,-3.6,3,1.4),0xc86428,4.5,4.5); lamp(world(A,3.6,3,1.4),0x4a68c8,4.5,4.5);
     banner(at(F,-4.45,0,.86),6.3,1.0,4.6); banner(at(F,4.45,0,.86),6.3,1.0,4.6);
@@ -369,6 +371,7 @@ export function buildWorld(scene,{stoneCol,stoneNrm,cobbleCol,cobbleNrm,ARENA}){
 
   // ====================== bake and merge ======================
   const tmp=V(), L=V();
+  const rooms=buildRooms({put,mat4,at,world,lamp,rod,chain,candleCluster,rubble,banner,tomb,bearer,cage,spandrel,tube,lathe,BOX,SPH,SPHL,CYL,CONE,woodT},scene);
   for(const b of buckets.values()){
     const geos=b.list.map(({g,color,moss,ao})=>{ const p=g.attributes.position,n=g.attributes.normal,cnt=p.count, col=new Float32Array(cnt*3), glow=new Float32Array(cnt*3), uv=new Float32Array(cnt*2);
       const tone=.88+rnd()*.24;
@@ -426,6 +429,10 @@ export function buildWorld(scene,{stoneCol,stoneNrm,cobbleCol,cobbleNrm,ARENA}){
     const med=new THREE.Mesh(new THREE.CircleGeometry(6.4,96),new THREE.MeshStandardMaterial({map:ct,normalMap:nt,normalScale:P2(1.3,1.3),roughness:.6,metalness:.05,alphaTest:.5,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));
     med.rotation.x=-Math.PI/2; med.position.y=.008; med.receiveShadow=true; scene.add(med); }
 
+  { const floor=new THREE.MeshStandardMaterial({map:cobbleCol,normalMap:cobbleNrm,roughness:.6,metalness:.05,color:0xaaa2a4,polygonOffset:true,polygonOffsetFactor:-.5,polygonOffsetUnits:-1});
+    for(const [w,d,z] of[[3.6,8.8,-23.7],[18,18,-37],[3.6,8,-50],[22,20,-64],[3.6,7,-77.5]]){ const g=new THREE.PlaneGeometry(w,d).rotateX(-Math.PI/2).translate(0,.004,z), p=g.attributes.position, uv=g.attributes.uv;
+      for(let i=0;i<p.count;i++)uv.setXY(i,p.getX(i)/68,-p.getZ(i)/68); const o=new THREE.Mesh(g,floor); o.receiveShadow=true; scene.add(o); } }
+
   // ====================== the great bell ======================
   const bell=new THREE.Group(); const bronzeT=canvasTex(paintBronze()); bronzeT.wrapS=THREE.RepeatWrapping;
   const bronze=new THREE.MeshStandardMaterial({map:bronzeT,metalness:.82,roughness:.4,normalMap:stoneNrm,normalScale:P2(.35,.35),emissive:0x140b04});
@@ -446,6 +453,7 @@ export function buildWorld(scene,{stoneCol,stoneNrm,cobbleCol,cobbleNrm,ARENA}){
   // ====================== Hollin beyond the wall ======================
   { const geos=[], lit=[];
     for(let k=0;k<64;k++){ const a=k/64*TAU+rr(-.03,.03), r=rr(34,62), w=rr(2.5,6), h=rr(7,19), F=frame(a,r);
+      if(Math.cos(a)*r<-18&&Math.abs(Math.sin(a)*r)<18)continue;
       const add=(g,m)=>{const c=g.index?g.toNonIndexed():g.clone();c.deleteAttribute('uv');c.applyMatrix4(m);geos.push(c);};
       add(BOX,at(F,0,h/2,0,0,0,0,w,h,w*.8));
       if(k%3===0){const sh=rr(5,11); add(CONE(w*.55,sh,4),at(F,0,h+sh/2,0,0,TAU/8,0)); for(const s of[-1,1])add(CONE(.3,2,4),at(F,s*w*.45,h+1,w*.3));}
@@ -454,5 +462,5 @@ export function buildWorld(scene,{stoneCol,stoneNrm,cobbleCol,cobbleNrm,ARENA}){
     const city=new THREE.Mesh(mergeGeometries(geos),new THREE.MeshBasicMaterial({color:0x07070d})); city.matrixAutoUpdate=false; scene.add(city);
     const win=new THREE.Mesh(mergeGeometries(lit),new THREE.MeshBasicMaterial({color:new THREE.Color(.9,.42,.12)})); win.matrixAutoUpdate=false; scene.add(win); }
 
-  return {solids,candles,bell,heart,mats,glassMat};
+  return {solids:solids.concat(rooms.solids),candles,bell,heart,mats,glassMat,doors:rooms.doors};
 }

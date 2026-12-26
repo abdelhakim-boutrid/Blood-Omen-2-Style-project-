@@ -7,6 +7,7 @@ import {ShaderPass} from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import {OutputPass} from 'three/examples/jsm/postprocessing/OutputPass.js';
 
 import {buildWorld} from './world.js';
+import {BRAZIERS} from './rooms.js';
 import {createFx,Trail,fxSettings,C as FX} from './fx.js';
 
 const A = window.ASSETS, ANIM = A.anim;
@@ -61,12 +62,16 @@ const solids=[...world.solids], bell=world.bell;           // solids: {x,z,r}
 const fires=[];
 const flameTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');const r=g.createRadialGradient(32,36,2,32,32,31);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.35,'rgba(255,190,90,.75)');r.addColorStop(1,'rgba(255,60,0,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);})();
 { const iron=new THREE.MeshStandardMaterial({color:0x17151a,metalness:.8,roughness:.5});
-  for(const [x,z] of [[-7,-6],[7,-6],[-7.5,7],[7.5,7]]){
+  for(const {x,z,area=0} of [{x:-7,z:-6},{x:7,z:-6},{x:-7.5,z:7},{x:7.5,z:7},...BRAZIERS]){
     const bowl=mesh(new THREE.LatheGeometry([[0,0],[.25,.02],[.45,.2],[.5,.34],[.44,.34],[.38,.2],[0,.1]].map(p=>new THREE.Vector2(...p)),12),iron,x,1.05,z);
     for(let k=0;k<3;k++){const a=k*TAU/3;const l=mesh(new THREE.CylinderGeometry(.04,.05,1.25,6),iron,x+Math.sin(a)*.28,.55,z+Math.cos(a)*.28);l.rotation.set(-Math.cos(a)*.24,0,Math.sin(a)*.24);}
-    const light=new THREE.PointLight(0xff7022,34,16,1.7); light.position.set(x,1.9,z); scene.add(light);
+    let light=null; if(area===0){light=new THREE.PointLight(0xff7022,34,16,1.7); light.position.set(x,1.9,z); scene.add(light);}
     const fl=[]; for(let k=0;k<22;k++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:flameTex,blending:THREE.AdditiveBlending,depthWrite:false,color:0xff8a30}));scene.add(s);fl.push({s,t:k/22,dx:rand(-.2,.2),dz:rand(-.2,.2),v:rand(.7,1.2)});}
-    fires.push({x,z,light,fl}); solids.push({x,z,r:.55}); } }
+    fires.push({x,z,area,light,fl}); solids.push({x,z,r:.55}); } }
+// only four real fire lamps exist: they move to whichever hall the headsman is in, so no new shader cost
+const lamps=fires.filter(f=>f.light).map(f=>f.light);
+function lightArea(area){ const here=fires.filter(f=>f.area===area); here.forEach((f,i)=>{if(lamps[i])lamps[i].position.set(f.x,1.9,f.z);}); for(const f of fires){f.light=null; const on=f.area===area||f.area===area+1; for(const k of f.fl)k.s.visible=on;} here.forEach((f,i)=>f.light=lamps[i]); }
+lightArea(0);
 // drifting embers and low mist
 const embers=(()=>{const n=300,p=new Float32Array(n*3);for(let i=0;i<n;i++)p.set([rand(-16,16),rand(0,7),rand(-16,16)],i*3);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));const m=new THREE.Points(g,new THREE.PointsMaterial({color:0xff7a3a,size:.035,transparent:true,opacity:.8,blending:THREE.AdditiveBlending,depthWrite:false}));scene.add(m);return m;})();
 const mist=[];{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');const r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,'rgba(140,150,190,.5)');r.addColorStop(1,'rgba(140,150,190,0)');g.fillStyle=r;g.fillRect(0,0,128,128);const t=new THREE.CanvasTexture(c);
@@ -119,5 +124,5 @@ class Cloth{
         const des=c.p[i+1].clone().sub(c.p[i]).normalize(); const nw=Q().setFromUnitVectors(cur,des).multiply(w); b.quaternion.copy(pw.invert().multiply(nw)); b.updateMatrixWorld(true);} }
   }
 }
-export {fx,Trail,fxSettings,THREE,scene,camera,renderer,Actor,Cloth,parse,play,spray,decal,updateBlood,solids,fires,embers,mist,bell,moon,rim,keyFill,loadAudio,AC,master,ARENA,V3,UP,rand,clamp,TAU,$,ANIM,A,
+export {world,lightArea,fx,Trail,fxSettings,THREE,scene,camera,renderer,Actor,Cloth,parse,play,spray,decal,updateBlood,solids,fires,embers,mist,bell,moon,rim,keyFill,loadAudio,AC,master,ARENA,V3,UP,rand,clamp,TAU,$,ANIM,A,
   EffectComposer,RenderPass,UnrealBloomPass,ShaderPass,OutputPass};
